@@ -1,6 +1,7 @@
-import { useState, type FormEvent } from "react";
-import { CATEGORIES, type Category } from "../../types/campus-event";
-import type { NewEvent } from "../../context/event-context";
+import { useRef, useState, type FormEvent } from "react";
+import { CATEGORIES, type Category, type EventInput } from "../../types/campus-event";
+import { getErrorMessage } from "../../api/client";
+import { apiToInputDate, inputToApiDate } from "../../utils/format-date";
 import { hasErrors, type Errors } from "../../utils/validate";
 import FormField from "./FormField";
 
@@ -17,16 +18,18 @@ interface FormValues {
 }
 
 interface EventFormProps {
-  initial?: NewEvent;
+  initial?: EventInput;
   submitLabel: string;
-  onSubmit: (data: NewEvent) => void;
+  sendingLabel?: string;
+  // API'ye gönderir; hata fırlatırsa form mesajı gösterir ve kullanıcı sayfada kalır
+  onSubmit: (data: EventInput) => Promise<void>;
 }
 
-function toValues(e?: NewEvent): FormValues {
+function toValues(e?: EventInput): FormValues {
   return {
     title: e?.title ?? "",
     category: e?.category ?? "",
-    date: e?.date ?? "",
+    date: e ? apiToInputDate(e.date) : "", // API -> kutu
     time: e?.time ?? "",
     location: e?.location ?? "",
     capacity: e ? String(e.capacity) : "",
@@ -57,29 +60,50 @@ function validate(v: FormValues): Errors<Field> {
   return errors;
 }
 
-function EventForm({ initial, submitLabel, onSubmit }: EventFormProps) {
+function EventForm({
+  initial,
+  submitLabel,
+  sendingLabel = "Gönderiliyor…",
+  onSubmit,
+}: EventFormProps) {
   const [values, setValues] = useState<FormValues>(() => toValues(initial));
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [serverError, setServerError] = useState("");
+  // state bir sonraki render'da güncellenir; aynı karedeki ikinci tıklamayı ref yakalar
+  const sendingRef = useRef(false);
   const errors = submitted ? validate(values) : {};
 
   function set<K extends keyof FormValues>(key: K, value: FormValues[K]) {
     setValues((v) => ({ ...v, [key]: value }));
   }
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (sendingRef.current) return; // çift gönderimi önle
     setSubmitted(true);
     if (hasErrors(validate(values))) return;
-    onSubmit({
-      title: values.title.trim(),
-      category: values.category as Category,
-      date: values.date,
-      time: values.time,
-      location: values.location.trim(),
-      capacity: Number(values.capacity),
-      description: values.description.trim(),
-      image: initial?.image,
-    });
+
+    sendingRef.current = true;
+    setSending(true);
+    setServerError("");
+    try {
+      // owner gönderilmez: sahibi backend token'dan belirler
+      await onSubmit({
+        title: values.title.trim(),
+        category: values.category as Category,
+        date: inputToApiDate(values.date), // kutu -> API (GG-AA-YYYY)
+        time: values.time,
+        location: values.location.trim(),
+        capacity: Number(values.capacity), // metin değil sayı
+        description: values.description.trim(),
+      });
+      // başarılıysa sayfa yönlendirir; düğme kilitli kalır
+    } catch (err) {
+      setServerError(getErrorMessage(err));
+      sendingRef.current = false;
+      setSending(false);
+    }
   }
 
   const invalid = (f: Field) =>
@@ -87,6 +111,10 @@ function EventForm({ initial, submitLabel, onSubmit }: EventFormProps) {
 
   return (
     <form className="form" noValidate onSubmit={handleSubmit}>
+      {serverError && (
+        <p className="mesaj-kutusu hata" role="alert">{serverError}</p>
+      )}
+
       <FormField id="title" label="Etkinlik Adı" error={errors.title}>
         <input id="title" type="text" value={values.title}
           onChange={(e) => set("title", e.target.value)} {...invalid("title")} />
@@ -127,7 +155,9 @@ function EventForm({ initial, submitLabel, onSubmit }: EventFormProps) {
           onChange={(e) => set("description", e.target.value)} {...invalid("description")} />
       </FormField>
 
-      <button type="submit" className="buton">{submitLabel}</button>
+      <button type="submit" className="buton" disabled={sending}>
+        {sending ? sendingLabel : submitLabel}
+      </button>
     </form>
   );
 }

@@ -1,33 +1,49 @@
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 import PageLayout from "../components/layout/PageLayout";
 import EventFilter from "../components/events/EventFilter";
 import EventList from "../components/events/EventList";
+import StatusMessage from "../components/layout/StatusMessage";
 import { useEvents } from "../context/useEvents";
-import type { Category } from "../types/campus-event";
-import { filterByCategory, searchEvents } from "../utils/filter-events";
-import { sortByDate } from "../utils/sort-events";
 
 function EventsPage() {
-  const { events } = useEvents();
-  const [searchText, setSearchText] = useState("");
-  const [category, setCategory] = useState<Category | "">("");
+  const { events, loading, error, search, category, setSearch, setCategory } = useEvents();
 
-  const filtered = filterByCategory(searchEvents(sortByDate(events), searchText), category);
+  // Sayfadan çıkınca filtreleri sıfırla; yönetim sayfası tam listeyi görsün.
+  // (setter'lar her render'da yeni; en güncelini ref'ten al)
+  const resetRef = useRef(() => {});
+  useEffect(() => {
+    resetRef.current = () => {
+      setSearch("");
+      setCategory("");
+    };
+  });
+  useEffect(() => () => resetRef.current(), []);
+
+  const filtering = search.trim() !== "" || category !== "";
 
   return (
-    <PageLayout title="Tüm Etkinlikler" text="Kasım ayında kampüste düzenlenen etkinlikler.">
+    <PageLayout title="Tüm Etkinlikler" text="Kampüste düzenlenen tüm etkinlikler.">
       <EventFilter
-        searchText={searchText}
+        searchText={search}
         selectedCategory={category}
-        onSearchChange={setSearchText}
+        onSearchChange={setSearch}
         onCategoryChange={setCategory}
       />
-      <p id="sonuc" aria-live="polite">
-        {filtered.length === 0
-          ? "Aramanıza uygun etkinlik bulunamadı."
-          : `${filtered.length} etkinlik listeleniyor.`}
-      </p>
-      {filtered.length > 0 && <EventList events={filtered} />}
+
+      <StatusMessage loading={loading} error={error} />
+
+      {!loading && !error && (
+        <>
+          <p id="sonuc" aria-live="polite">
+            {events.length === 0
+              ? filtering
+                ? "Aramanıza uygun etkinlik bulunamadı."
+                : "Henüz etkinlik yok."
+              : `${events.length} etkinlik listeleniyor.`}
+          </p>
+          {events.length > 0 && <EventList events={events} />}
+        </>
+      )}
     </PageLayout>
   );
 }

@@ -12,8 +12,8 @@ function AddEventPage() {
     <PageLayout title="Etkinlik Ekle">
       <EventForm
         submitLabel="Kaydet"
-        onSubmit={(data) => {
-          addEvent(data);
+        onSubmit={async (data) => {
+          await addEvent(data); // hata olursa form yakalar, sayfada kalınır
           navigate(ROUTES.admin);
         }}
       />

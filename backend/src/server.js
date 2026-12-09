@@ -5,7 +5,7 @@ import { connectDatabase } from "./config/database.js";
 const PORT = process.env.PORT || 3000;
 
 // secret yoksa hemen dur: yedek değer YOK, secret koda yazılmaz
-for (const key of ["JWT_SECRET", "JWT_EXPIRES_IN"]) {
+for (const key of ["JWT_SECRET", "JWT_EXPIRES_IN", "CORS_ORIGIN"]) {
   if (!process.env[key]) {
     console.error(`${key} tanımlı değil (.env dosyasını kontrol edin)`);
     process.exit(1);

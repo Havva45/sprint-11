@@ -1,26 +1,46 @@
-import { NavLink } from "react-router";
+import { startTransition } from "react";
+import { NavLink, useNavigate } from "react-router";
+import { useAuth } from "../../context/useAuth";
 import { ROUTES } from "../../types/pages";
 
-const links = [
-  { to: ROUTES.home, label: "Ana Sayfa", end: true },
-  { to: ROUTES.events, label: "Etkinlikler", end: false },
-  { to: ROUTES.admin, label: "Yönetim", end: false },
-  { to: ROUTES.login, label: "Giriş", end: false },
-];
+const navClass = ({ isActive }: { isActive: boolean }) => (isActive ? "aktif" : undefined);
 
 function Navigation() {
+  const { user, loading, logout } = useAuth();
+  const navigate = useNavigate();
+
+  function handleLogout() {
+    // Router adres değişimini transition içinde yapar. logout'u da aynı
+    // transition'a koyuyoruz; yoksa korumalı sayfa (ör. /yonetim) önce
+    // user=null görür ve ana sayfa yerine giriş sayfasına yönlendirir.
+    startTransition(() => {
+      navigate(ROUTES.home);
+      logout();
+    });
+  }
+
   return (
     <nav className="navigasyon" aria-label="Ana menü">
-      {links.map((link) => (
-        <NavLink
-          key={link.to}
-          to={link.to}
-          end={link.end}
-          className={({ isActive }) => (isActive ? "aktif" : undefined)}
-        >
-          {link.label}
-        </NavLink>
-      ))}
+      <NavLink to={ROUTES.home} end className={navClass}>Ana Sayfa</NavLink>
+      <NavLink to={ROUTES.events} className={navClass}>Etkinlikler</NavLink>
+
+      {user && <NavLink to={ROUTES.admin} className={navClass}>Yönetim</NavLink>}
+
+      {!user && !loading && (
+        <>
+          <NavLink to={ROUTES.login} className={navClass}>Giriş</NavLink>
+          <NavLink to={ROUTES.register} className={navClass}>Kayıt</NavLink>
+        </>
+      )}
+
+      {user && (
+        <div className="oturum">
+          <span className="kullanici-adi">{user.name}</span>
+          <button type="button" className="cikis-butonu" onClick={handleLogout}>
+            Çıkış
+          </button>
+        </div>
+      )}
     </nav>
   );
 }

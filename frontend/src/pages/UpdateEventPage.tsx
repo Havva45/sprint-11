@@ -2,20 +2,52 @@ import { useNavigate, useParams } from "react-router";
 import PageLayout from "../components/layout/PageLayout";
 import EventForm from "../components/forms/EventForm";
 import NotFoundBox from "../components/layout/NotFoundBox";
+import { useEventById } from "../hooks/useEventById";
+import { useAuth } from "../context/useAuth";
 import { useEvents } from "../context/useEvents";
 import { ROUTES } from "../types/pages";
+import { isOwner } from "../utils/is-owner";
 
 function UpdateEventPage() {
   const { id = "" } = useParams();
-  const { getEvent, updateEvent } = useEvents();
+  const { user } = useAuth();
+  const { updateEvent } = useEvents();
   const navigate = useNavigate();
-  const event = getEvent(id);
+  const { event, loading, error, notFound } = useEventById(id);
 
-  if (!event) {
+  if (loading) {
     return (
-      <PageLayout title="Etkinlik Bulunamadı">
-        <NotFoundBox text="Güncellenecek etkinlik bulunamadı."
-          to={ROUTES.admin} linkText="← Yönetime dön" />
+      <PageLayout title="Etkinlik Güncelle">
+        <p className="durum-mesaji" role="status">Yükleniyor…</p>
+      </PageLayout>
+    );
+  }
+
+  if (error || !event) {
+    return (
+      <PageLayout title={notFound ? "Etkinlik Bulunamadı" : "Etkinlik Güncelle"}>
+        <div role="alert">
+          <NotFoundBox
+            text={notFound ? "Güncellenecek etkinlik bulunamadı." : error}
+            to={ROUTES.admin}
+            linkText="← Yönetime dön"
+          />
+        </div>
+      </PageLayout>
+    );
+  }
+
+  // Sahibi değilse form yerine mesaj
+  if (!isOwner(event, user)) {
+    return (
+      <PageLayout title={event.title} text={`${event.category} · ${event.location}`}>
+        <div role="alert">
+          <NotFoundBox
+            text="Bu etkinlik size ait değil. Yalnızca kendi etkinliklerinizi düzenleyebilirsiniz."
+            to={ROUTES.admin}
+            linkText="← Yönetime dön"
+          />
+        </div>
       </PageLayout>
     );
   }
@@ -24,12 +56,12 @@ function UpdateEventPage() {
     <PageLayout title={event.title} text={`${event.category} · ${event.location}`}>
       <h2>Etkinlik Güncelle</h2>
       <EventForm
-        key={event.id}
+        key={event._id}
         initial={event}
         submitLabel="Güncelle"
-        onSubmit={(data) => {
-          updateEvent(event.id, data);
-          navigate(ROUTES.detail(event.id));
+        onSubmit={async (data) => {
+          await updateEvent(event._id, data);
+          navigate(ROUTES.detail(event._id));
         }}
       />
     </PageLayout>

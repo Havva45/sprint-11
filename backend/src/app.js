@@ -5,7 +5,8 @@ import authRoutes from "./routes/auth-routes.js";
 
 const app = express();
 
-app.use(cors());
+// yalnızca kendi frontend adresimize izin ver (adres .env'den gelir)
+app.use(cors({ origin: process.env.CORS_ORIGIN }));
 app.use(express.json()); // body -> req.body
 
 app.get("/health", (req, res) => {

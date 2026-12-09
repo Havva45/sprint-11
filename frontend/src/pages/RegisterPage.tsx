@@ -1,7 +1,10 @@
 import { useState, type FormEvent } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import PageLayout from "../components/layout/PageLayout";
 import FormField from "../components/forms/FormField";
+import { register } from "../api/auth-service";
+import { getErrorMessage, getErrorStatus } from "../api/client";
+import { useAuth } from "../context/useAuth";
 import { hasErrors, validateEmail, validatePassword } from "../utils/validate";
 import { ROUTES } from "../types/pages";
 
@@ -33,23 +36,49 @@ function validate(v: Values) {
 function RegisterPage() {
   const [values, setValues] = useState<Values>({ name: "", email: "", password: "", password2: "" });
   const [submitted, setSubmitted] = useState(false);
-  const [success, setSuccess] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [serverError, setServerError] = useState("");
+  const { login } = useAuth();
+  const navigate = useNavigate();
   const errors: Partial<Record<keyof Values, string>> = submitted ? validate(values) : {};
 
   function set(key: keyof Values, value: string) {
     setValues((v) => ({ ...v, [key]: value }));
-    setSuccess(false);
   }
 
-  function handleSubmit(e: FormEvent) {
+  async function handleSubmit(e: FormEvent) {
     e.preventDefault();
+    if (sending) return;
     setSubmitted(true);
-    setSuccess(!hasErrors(validate(values)));
+    if (hasErrors(validate(values))) return;
+
+    setSending(true);
+    setServerError("");
+    const email = values.email.trim();
+    try {
+      await register({ name: values.name.trim(), email, password: values.password });
+    } catch (err) {
+      setServerError(
+        getErrorStatus(err) === 409 ? "Bu e-posta zaten kayıtlı." : getErrorMessage(err)
+      );
+      setSending(false);
+      return;
+    }
+
+    // kayıt başarılı: aynı bilgilerle giriş yap
+    try {
+      await login(email, values.password);
+      navigate(ROUTES.admin);
+    } catch {
+      navigate(ROUTES.login);
+    }
   }
 
   return (
     <PageLayout title="Kayıt Ol">
       <form className="form" noValidate onSubmit={handleSubmit}>
+        {serverError && <p className="mesaj-kutusu hata" role="alert">{serverError}</p>}
+
         <FormField id="name" label="Ad Soyad" error={errors.name}>
           <input id="name" type="text" autoComplete="name" value={values.name}
             aria-invalid={!!errors.name} onChange={(e) => set("name", e.target.value)} />
@@ -66,14 +95,10 @@ function RegisterPage() {
           <input id="password2" type="password" autoComplete="new-password" value={values.password2}
             aria-invalid={!!errors.password2} onChange={(e) => set("password2", e.target.value)} />
         </FormField>
-        <button type="submit" className="buton">Kayıt ol</button>
+        <button type="submit" className="buton" disabled={sending}>
+          {sending ? "Kaydediliyor…" : "Kayıt ol"}
+        </button>
       </form>
-
-      {success && (
-        <p className="mesaj-kutusu basari" role="status">
-          Kayıt başarılı. Artık giriş yapabilirsiniz.
-        </p>
-      )}
 
       <p className="form-linkleri">
         <Link to={ROUTES.login}>Zaten hesabın var mı? Giriş yap</Link>

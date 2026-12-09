@@ -21,6 +21,9 @@ API adresi: `http://localhost:3000`
 | --- | --- | --- |
 | `PORT` | Sunucunun dinlediği port | `3000` |
 | `MONGODB_URI` | MongoDB bağlantı adresi (gerçek adres sadece `.env`'de) | — |
+| `JWT_SECRET` | Token imzalama anahtarı | — |
+| `JWT_EXPIRES_IN` | Token süresi (ör. `1h`) | — |
+| `CORS_ORIGIN` | İzin verilen tek frontend adresi (ör. `http://localhost:5173`, sonunda `/` yok) | — |
 
 ## REST sözleşmesi
 

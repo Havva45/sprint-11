@@ -1,14 +1,17 @@
 import { createContext } from "react";
-import type { CampusEvent } from "../types/campus-event";
-
-export type NewEvent = Omit<CampusEvent, "id">;
+import type { CampusEvent, Category, EventInput } from "../types/campus-event";
 
 export interface EventContextValue {
   events: CampusEvent[];
-  addEvent: (data: NewEvent) => CampusEvent;
-  updateEvent: (id: string, data: NewEvent) => void;
-  deleteEvent: (id: string) => void;
-  getEvent: (id: string) => CampusEvent | undefined;
+  loading: boolean;
+  error: string;
+  search: string;
+  category: Category | "";
+  setSearch: (value: string) => void;
+  setCategory: (value: Category | "") => void;
+  addEvent: (data: EventInput) => Promise<CampusEvent>;
+  updateEvent: (id: string, data: EventInput) => Promise<CampusEvent>;
+  deleteEvent: (id: string) => Promise<void>;
 }
 
 export const EventContext = createContext<EventContextValue | null>(null);

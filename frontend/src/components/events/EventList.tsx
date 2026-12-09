@@ -14,7 +14,7 @@ function EventList({ events, emptyText = "Etkinlik bulunamadı." }: EventListPro
   return (
     <section className="etkinlikler-grid">
       {events.map((event) => (
-        <EventCard key={event.id} event={event} />
+        <EventCard key={event._id} event={event} />
       ))}
     </section>
   );

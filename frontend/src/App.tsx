@@ -11,6 +11,7 @@ import LoginPage from "./pages/LoginPage";
 import RegisterPage from "./pages/RegisterPage";
 import ForgotPasswordPage from "./pages/ForgotPasswordPage";
 import NotFoundPage from "./pages/NotFoundPage";
+import ProtectedRoute from "./components/auth/ProtectedRoute";
 
 // 10 route
 function App() {
@@ -19,9 +20,9 @@ function App() {
       <Route path="/" element={<HomePage />} />
       <Route path="/etkinlikler" element={<EventsPage />} />
       <Route path="/etkinlikler/:id" element={<EventDetailPage />} />
-      <Route path="/yonetim" element={<AdminPage />} />
-      <Route path="/yonetim/ekle" element={<AddEventPage />} />
-      <Route path="/yonetim/guncelle/:id" element={<UpdateEventPage />} />
+      <Route path="/yonetim" element={<ProtectedRoute><AdminPage /></ProtectedRoute>} />
+      <Route path="/yonetim/ekle" element={<ProtectedRoute><AddEventPage /></ProtectedRoute>} />
+      <Route path="/yonetim/guncelle/:id" element={<ProtectedRoute><UpdateEventPage /></ProtectedRoute>} />
       <Route path="/giris" element={<LoginPage />} />
       <Route path="/kayit" element={<RegisterPage />} />
       <Route path="/sifremi-unuttum" element={<ForgotPasswordPage />} />

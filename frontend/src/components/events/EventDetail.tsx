@@ -5,20 +5,14 @@ import { ROUTES } from "../../types/pages";
 
 interface EventDetailProps {
   event: CampusEvent;
+  canEdit?: boolean; // yalnızca etkinliğin sahibine true
 }
 
-function EventDetail({ event }: EventDetailProps) {
+function EventDetail({ event, canEdit = false }: EventDetailProps) {
   return (
-    <div className={event.image ? "detay-kapsayici" : "detay-kapsayici tek"}>
+    <div className="detay-kapsayici tek">
       <div className="detay-sol">
-        {event.image && (
-          <figure className="afis-alani">
-            <img src={event.image} alt={`${event.title} afişi`} />
-            <figcaption>{event.title} afişi</figcaption>
-          </figure>
-        )}
-
-        {!event.image && <Kunye event={event} />}
+        <Kunye event={event} />
 
         <h2>Açıklama</h2>
         <p className="aciklama">{event.description}</p>
@@ -27,25 +21,26 @@ function EventDetail({ event }: EventDetailProps) {
           <Link to={ROUTES.events} className="buton">
             ← Listeye dön
           </Link>
-          <Link to={ROUTES.update(event.id)} className="buton">
-            Bu etkinliği güncelle
-          </Link>
+          {canEdit && (
+            <Link to={ROUTES.update(event._id)} className="buton">
+              Bu etkinliği güncelle
+            </Link>
+          )}
         </div>
       </div>
-
-      {event.image && <Kunye event={event} />}
     </div>
   );
 }
 
-function Kunye({ event }: EventDetailProps) {
+function Kunye({ event }: { event: CampusEvent }) {
   return (
     <aside className="kunye-kart">
       <h2>Etkinlik Künyesi</h2>
       <dl className="kunye-kutusu">
         <dt>Tarih</dt>
         <dd>
-          {formatDate(event.date)}, {event.time}
+          {formatDate(event.date)}
+          {event.time && `, ${event.time}`}
         </dd>
         <dt>Yer</dt>
         <dd>{event.location}</dd>

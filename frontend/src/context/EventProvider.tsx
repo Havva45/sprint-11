@@ -1,54 +1,90 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { events as initialEvents } from "../data/events";
-import type { CampusEvent } from "../types/campus-event";
-import { EventContext, type NewEvent } from "./event-context";
-
-const STORAGE_KEY = "kampus-etkinlikleri";
-
-function loadEvents(): CampusEvent[] {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved) return JSON.parse(saved) as CampusEvent[];
-  } catch {
-    // localStorage kullanılamıyorsa başlangıç verisiyle devam et
-  }
-  return initialEvents;
-}
+import * as eventService from "../api/event-service";
+import { getErrorMessage } from "../api/client";
+import type { CampusEvent, Category, EventInput } from "../types/campus-event";
+import { sortByDate } from "../utils/sort-events";
+import { EventContext } from "./event-context";
 
 function EventProvider({ children }: { children: ReactNode }) {
-  const [events, setEvents] = useState<CampusEvent[]>(loadEvents);
+  const [events, setEvents] = useState<CampusEvent[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState<Category | "">("");
 
+  // İlk açılışta ve arama/kategori değişince listeyi API'den iste.
+  // Süzmeyi backend yapar: değerler ?search=...&category=... olarak gider.
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(events));
-    } catch {
-      // kaydedilemezse sessizce geç
-    }
-  }, [events]);
+    let ignore = false; // eski isteğin geç gelen yanıtı yenisini ezmesin
 
-  function addEvent(data: NewEvent) {
-    const created: CampusEvent = { ...data, id: `event-${Date.now()}` };
-    setEvents((list) => [...list, created]);
+    // yazarken her harfte istek atmamak için kısa bekleme
+    const timer = setTimeout(
+      async () => {
+        try {
+          const list = await eventService.getEvents({ search, category });
+          if (!ignore) setEvents(list);
+        } catch (err) {
+          if (!ignore) setError(getErrorMessage(err));
+        } finally {
+          if (!ignore) setLoading(false);
+        }
+      },
+      search ? 300 : 0
+    );
+
+    return () => {
+      ignore = true;
+      clearTimeout(timer);
+    };
+  }, [search, category]);
+
+  // Filtre değişince yeni istek başlar: yükleniyor durumuna geç
+  function changeSearch(value: string) {
+    if (value === search) return;
+    setSearch(value);
+    setLoading(true);
+    setError("");
+  }
+
+  function changeCategory(value: Category | "") {
+    if (value === category) return;
+    setCategory(value);
+    setLoading(true);
+    setError("");
+  }
+
+  // Sıra: önce API, sonra state. State'e backend'in yanıtı yazılır.
+  async function addEvent(data: EventInput) {
+    const created = await eventService.createEvent(data);
+    setEvents((list) => sortByDate([...list, created]));
     return created;
   }
 
-  function updateEvent(id: string, data: NewEvent) {
-    setEvents((list) =>
-      list.map((e) => (e.id === id ? { ...e, ...data, id } : e))
-    );
+  async function updateEvent(id: string, data: EventInput) {
+    const updated = await eventService.updateEvent(id, data);
+    setEvents((list) => sortByDate(list.map((e) => (e._id === id ? updated : e))));
+    return updated;
   }
 
-  function deleteEvent(id: string) {
-    setEvents((list) => list.filter((e) => e.id !== id));
-  }
-
-  function getEvent(id: string) {
-    return events.find((e) => e.id === id);
+  async function deleteEvent(id: string) {
+    await eventService.deleteEvent(id);
+    setEvents((list) => list.filter((e) => e._id !== id));
   }
 
   return (
     <EventContext.Provider
-      value={{ events, addEvent, updateEvent, deleteEvent, getEvent }}
+      value={{
+        events,
+        loading,
+        error,
+        search,
+        category,
+        setSearch: changeSearch,
+        setCategory: changeCategory,
+        addEvent,
+        updateEvent,
+        deleteEvent,
+      }}
     >
       {children}
     </EventContext.Provider>

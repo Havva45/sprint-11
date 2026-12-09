@@ -6,9 +6,11 @@ Havva Nur Yanık · 2416501025
 ## Özellikler
 
 - React Router ile 10 sayfa (route)
-- Context API (`EventProvider` + `useEvents`) ile tüm sayfalar aynı etkinlik verisini kullanır; veriler `localStorage`'da saklanır
-- Etkinlik ekleme, güncelleme ve silme; silmeden önce onay sorulur. Değişiklikler ana sayfa, liste ve detay sayfasında hemen görünür
-- Başlık/açıklamada arama ve kategoriye göre filtreleme
+- Veriler kendi REST API'mizden (backend) Axios ile gelir; tek ortak istemci `src/api/client.ts`
+- Kayıt, giriş ve oturum (JWT `localStorage`'da; sayfa yenilenince `GET /auth/me` ile geri yüklenir)
+- Etkinlik ekleme, güncelleme ve silme yalnızca giriş yapan kullanıcıya; Düzenle/Sil yalnızca etkinliğin sahibine görünür
+- Ana sayfa yaklaşanları `/events/upcoming`'ten alır; arama ve kategori API'ye parametre olarak gider
+- Her sayfada yükleniyor / hata / boş liste durumları
 - Form doğrulama: etkinlik formu, giriş, kayıt ve şifremi unuttum
 - Mobil uyumlu tasarım
 
@@ -45,30 +47,36 @@ frontend/src/
     events/   EventCard, EventList, EventFilter, EventDetail
     forms/    EventForm, FormField
     layout/   Header, Navigation, Footer, PageLayout, NotFoundBox
-  context/    event-context, EventProvider, useEvents
-  data/       başlangıç etkinlikleri
+    auth/     ProtectedRoute (giriş isteyen sayfaları sarar)
+  api/        client (Axios + token interceptor), event-service, auth-service
+  context/    EventProvider + useEvents, AuthProvider + useAuth
+  hooks/      useEventById
   pages/      10 sayfa bileşeni
-  types/      tipler ve route yolları
-  utils/      arama/filtre, sıralama, tarih biçimi, doğrulama
+  types/      CampusEvent (_id, owner), User, route yolları
+  utils/      tarih dönüştürücüler, sıralama, sahiplik, doğrulama
 ```
 
 ## Çalıştırma
 
-Frontend:
-
-```bash
-cd frontend
-npm install
-npm run dev      # geliştirme sunucusu (http://localhost:5173)
-npm run build    # üretim derlemesi
-```
+İki terminal gerekir: biri backend, biri frontend. İkisi de açık olmalı.
 
 Backend:
 
 ```bash
 cd backend
 npm install
-cp .env.example .env
+cp .env.example .env   # MONGODB_URI, JWT_SECRET ve CORS_ORIGIN'i doldurun
+npm run seed
 npm run dev      # API (http://localhost:3000)
+```
+
+Frontend:
+
+```bash
+cd frontend
+npm install
+cp .env.example .env   # VITE_API_BASE_URL=http://localhost:3000
+npm run dev      # geliştirme sunucusu (http://localhost:5173)
+npm run build    # üretim derlemesi
 ```
 
